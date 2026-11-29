@@ -27,8 +27,9 @@ year = st.sidebar.selectbox("Year", all_years, index=all_years.index(default_yea
 st.divider()
 st.subheader("Transition Ranking")
 
-metric_label = st.selectbox("Rank by", list(c.METRIC_OPTIONS.keys()))
-sort_col, ascending = c.METRIC_OPTIONS[metric_label]
+ranking_options = dict(list(c.OPTIONS.items())[:4])
+metric_label = st.selectbox("Rank by", list(ranking_options.keys()))
+sort_col, ascending = ranking_options[metric_label]
 
 ranked = d.rank_countries(df, year=year, sort_by=sort_col, ascending=ascending)
 
@@ -44,7 +45,7 @@ else:
         val_text = "N/A" if pd.isna(val) or np.isnan(val) else f"{val:,.2f}"
         podium_cols[idx].metric(f"{medals[idx]}: {row['country']}", val_text)
 
-    col_names = {col: label for label, col in c.FEATURE_OPTIONS.items()} | {"rank": "Rank", "country": "Country", "iso_code": "ISO Code"}
+    col_names = {col: label for label, (col, _) in c.OPTIONS.items()} | {"rank": "Rank", "country": "Country", "iso_code": "ISO Code"}
     existing_cols = [col for col in c.TABLE_COLS_RANK if col in ranked.columns]
     table_df = ranked[existing_cols].rename(columns=col_names)
 
@@ -59,8 +60,8 @@ else:
 st.divider()
 st.subheader("Top 10 Countries by Indicator")
 
-feat_label = st.selectbox("Indicator", list(c.FEATURE_OPTIONS.keys()))
-feat_col = c.FEATURE_OPTIONS[feat_label]
+feat_label = st.selectbox("Indicator", list(c.OPTIONS.keys()))
+feat_col, _ = c.OPTIONS[feat_label]
 
 ranked_feat = d.rank_countries(df, year=year, sort_by=feat_col, ascending=False)
 top10 = ranked_feat.head(10)
@@ -76,10 +77,11 @@ st.subheader("Country Scatter Plot")
 year_df = d.rank_countries(df, year=year, sort_by=feat_col, ascending=False)
 available_countries = d.get_countries(year_df)
 
-col_x, col_y, col_z = st.columns(3)
-x_label = col_x.selectbox("X-axis feature", list(c.FEATURE_OPTIONS.keys()), index=3)
-y_label = col_y.selectbox("Y-axis feature", list(c.FEATURE_OPTIONS.keys()), index=2)
-z_label = col_z.selectbox("Color feature", list(c.FEATURE_OPTIONS.keys()), index=1)
+col_x, col_y, col_size, col_color = st.columns(4)
+x_label = col_x.selectbox("X-axis feature", list(c.OPTIONS.keys()), index=3)
+y_label = col_y.selectbox("Y-axis feature", list(c.OPTIONS.keys()), index=2)
+size_label = col_size.selectbox("Size feature", list(c.OPTIONS.keys()), index=20)
+color_label = col_color.selectbox("Color feature", list(c.OPTIONS.keys()), index=1)
 
 selected_countries = st.multiselect(
     "Filter countries (leave empty to show all countries)",
@@ -91,16 +93,24 @@ scatter_df = year_df
 if selected_countries:
     scatter_df = year_df[year_df["country"].isin(selected_countries)]
 
+x_col, _ = c.OPTIONS[x_label]
+y_col, _ = c.OPTIONS[y_label]
+size_col, _ = c.OPTIONS[size_label]
+color_col, _ = c.OPTIONS[color_label]
+
 scatter_fig = p.make_feature_scatter(
     scatter_df,
-    c.FEATURE_OPTIONS[x_label],
-    x_label,
-    c.FEATURE_OPTIONS[y_label],
-    y_label,
-    c.FEATURE_OPTIONS[z_label],
-    z_label,
-    year,
+    x_col=x_col,
+    x_label=x_label,
+    y_col=y_col,
+    y_label=y_label,
+    size_col=size_col,
+    size_label=size_label,
+    color_col=color_col,
+    color_label=color_label,
+    year=year,
 )
+
 if scatter_fig is None:
     st.info("No data available for the selected features, countries, and year.")
 else:

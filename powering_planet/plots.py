@@ -2,8 +2,8 @@
 
 import pandas as pd
 import plotly.express as px
-from powering_planet.metrics import share_to_twh
-from powering_planet.config import COLORS
+from powering_planet import metrics as m
+from powering_planet import config as c
 
 # Chart makers
 def make_energy_chart(df, sources, title):
@@ -11,7 +11,7 @@ def make_energy_chart(df, sources, title):
     plot_df = df[["year"]].copy()
     value_cols = []
     for col, label in sources:
-        plot_df[label] = share_to_twh(df, col)
+        plot_df[label] = m.share_to_twh(df, col)
         value_cols.append(label)
 
     long_df = plot_df.melt(
@@ -25,7 +25,7 @@ def make_energy_chart(df, sources, title):
         x="year",
         y="TWh",
         color="Source",
-        color_discrete_map=COLORS,
+        color_discrete_map=c.COLORS,
         title=title,
         labels={"year": "Year", "TWh": "Primary Energy (TWh)"},
         template="plotly_white",
@@ -57,7 +57,7 @@ def make_decoupling_chart(df):
         x="year",
         y="Index",
         color="Indicator",
-        color_discrete_map=COLORS,
+        color_discrete_map=c.COLORS,
         title=f"Indexed Trends ({base_year} = 100)",
         labels={"year": "Year", "Index": f"Index ({base_year} = 100)"},
         template="plotly_white",
@@ -92,7 +92,7 @@ def make_energy_pie(df, sources, title, height=260):
 
     rows = []
     for col, label in sources:
-        val = float(share_to_twh(last_df, col).iloc[0])
+        val = float(m.share_to_twh(last_df, col).iloc[0])
         if val > 0:
             rows.append({"Source": label, "TWh": val})
 
@@ -105,7 +105,7 @@ def make_energy_pie(df, sources, title, height=260):
         names="Source",
         values="TWh",
         color="Source",
-        color_discrete_map=COLORS,
+        color_discrete_map=c.COLORS,
         title=f"{title} ({year})",
         template="plotly_white",
         height=height,
@@ -113,41 +113,63 @@ def make_energy_pie(df, sources, title, height=260):
     fig.update_layout(margin=dict(t=40, b=10, l=10, r=10))
     return fig
 
-def make_feature_scatter(sub_df, x_col, x_label, y_col, y_label, z_col, z_label, year):
-    """Build a scatter plot comparing three features across countries for one year."""
-    plot_df = sub_df.dropna(subset=[x_col, y_col]).copy()
+def make_feature_scatter(
+    sub_df,
+    x_col,
+    x_label,
+    y_col,
+    y_label,
+    size_col=None,
+    size_label=None,
+    color_col=None,
+    color_label=None,
+    year=None,
+):
+    """Build a scatter plot mapping up to four features: x, y, size, and color."""
+    required_cols = [c for c in (x_col, y_col) if c is not None]
+    plot_df = sub_df.dropna(subset=required_cols).copy()
     if plot_df.empty:
         return None
 
-    size_col = "population" if "population" in plot_df.columns else None
+    active_size = size_col if size_col and size_col in plot_df.columns else None
+    active_color = color_col if color_col and color_col in plot_df.columns else None
+
+    if active_size:
+        plot_df[active_size] = plot_df[active_size].fillna(0).clip(lower=0)
+
+    labels = {
+        x_col: x_label,
+        y_col: y_label,
+    }
+    if active_size:
+        labels[active_size] = size_label or active_size
+    if active_color:
+        labels[active_color] = color_label or active_color
+
+    title_parts = [f"{y_label} vs. {x_label}"]
+    if active_color:
+        title_parts.append(f"coloured by {color_label or active_color}")
+    if active_size:
+        title_parts.append(f"sized by {size_label or active_size}")
+
+    title = " ".join(title_parts)
+    if year is not None:
+        title = f"{title} ({year})"
+
     fig = px.scatter(
         plot_df,
         x=x_col,
         y=y_col,
-        size=size_col,
-        hover_name="country",
-        color=z_col,
-        color_continuous_scale="Tealgrn",
-        title=f"{y_label} vs. {x_label} colouring by {z_label} ({year})",
-        labels={x_col: x_label, y_col: y_label, "low_carbon_energy_share_pct": "Low-Carbon (%)"},
+        size=active_size,
+        color=active_color,
+        hover_name="country" if "country" in plot_df.columns else None,
+        color_continuous_scale="Tealgrn" if active_color else None,
+        labels=labels,
+        title=title,
         template="plotly_white",
     )
+
+    if active_color:
+        fig.update_layout(coloraxis_colorbar_title=color_label or active_color)
+
     return fig
-
-def make_comparison_line(cdf_1, name_1, cdf_2, name_2, col, label):
-    """Build a two-country trend line chart for a single feature."""
-    sub_1 = cdf_1[["year", col]].dropna().assign(Country=name_1)
-    sub_2 = cdf_2[["year", col]].dropna().assign(Country=name_2)
-    combined = pd.concat([sub_1, sub_2], ignore_index=True)
-    if combined.empty:
-        return None
-
-    return px.line(
-        combined,
-        x="year",
-        y=col,
-        color="Country",
-        title=f"{label}: {name_1} vs. {name_2}",
-        labels={"year": "Year", col: label},
-        template="plotly_white",
-    )
