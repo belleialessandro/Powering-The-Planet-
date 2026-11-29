@@ -18,7 +18,7 @@ LOW_CARBON_SOURCES = [
     ("wind_energy_share_pct", "Wind"),
     ("solar_energy_share_pct", "Solar"),
     ("biofuels_energy_share_pct", "Biofuels"),
-    ("other_renewables_including_bioenergy_energy_share_pct", "Other renewables"),
+    ("other_renewables_including_bioenergy_energy_share_pct", "Other"),
 ]
 
 TABLE_COLS = [
@@ -61,7 +61,7 @@ COLORS = {
     "Wind": "#2a9d8f",
     "Solar": "#e9c46a",
     "Biofuels": "#7cb518",
-    "Other renewables": "#5b8c5a",
+    "Other": "#5b8c5a",
 }
 
 OPTIONS = {

@@ -110,7 +110,17 @@ def make_energy_pie(df, sources, title, height=260):
         template="plotly_white",
         height=height,
     )
-    fig.update_layout(margin=dict(t=40, b=10, l=10, r=10))
+    fig.update_layout(
+        margin=dict(t=40, b=45, l=10, r=10),
+        legend=dict(
+            orientation="h",
+            x=0.5,
+            xanchor="center",
+            y=-0.05,
+            yanchor="top",
+            tracegroupgap=8,
+        ),
+    )
     return fig
 
 def make_feature_scatter(
@@ -172,4 +182,25 @@ def make_feature_scatter(
     if active_color:
         fig.update_layout(coloraxis_colorbar_title=color_label or active_color)
 
+    return fig
+
+def make_comparison_line(cdf_1, country_1, cdf_2, country_2, col, label):
+    """Build a multi-year line chart comparing one indicator across two countries."""
+    s1 = cdf_1[["year", col]].dropna(subset=[col]).assign(Country=country_1)
+    s2 = cdf_2[["year", col]].dropna(subset=[col]).assign(Country=country_2)
+    combined = pd.concat([s1, s2], ignore_index=True)
+
+    if combined.empty:
+        return None
+
+    fig = px.line(
+        combined,
+        x="year",
+        y=col,
+        color="Country",
+        markers=True,
+        title=f"{label}: {country_1} vs. {country_2}",
+        labels={"year": "Year", col: label},
+        template="plotly_white",
+    )
     return fig

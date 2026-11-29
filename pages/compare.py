@@ -83,9 +83,9 @@ for col_ui, cdf_self, name_self, cdf_other in [
 st.divider()
 st.subheader("Trend Comparison")
 
-indicator_map = c.FEATURE_OPTIONS
+indicator_map = c.OPTIONS
 ind_label = st.selectbox("Select feature to compare", list(indicator_map.keys()))
-ind_col = indicator_map[ind_label]
+ind_col, _ = indicator_map[ind_label]
 
 latest_1, yr_1 = d.latest_value(cdf_1, ind_col)
 latest_2, yr_2 = d.latest_value(cdf_2, ind_col)

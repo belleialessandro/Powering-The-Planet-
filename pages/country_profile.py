@@ -57,45 +57,32 @@ c4.metric(
     delta_color="inverse",
 )
 
-pie_specs = [
-    (c.OVERVIEW_SOURCES, "Overview"),
-    (c.FOSSIL_SOURCES, "Fossil Fuels"),
-    (c.LOW_CARBON_SOURCES, "Low-Carbon"),
-]
-pie_cols = st.columns(3)
-for idx in range(len(pie_specs)):
-    sources, label = pie_specs[idx]
-    with pie_cols[idx]:
-        pie_fig = p.make_energy_pie(cdf, sources, label, height=260)
-        if pie_fig is None:
-            st.caption(f"{label}: no data")
-        else:
-            st.plotly_chart(pie_fig, width="stretch")
-
 st.divider()
-st.subheader("Energy Mix Over Time")
+st.subheader("Energy Mix Breakdown")
 
-st.plotly_chart(
-    p.make_energy_chart(cdf, c.OVERVIEW_SOURCES, "Fossil vs. Low-Carbon Energy"),
-    width="stretch",
-)
-st.plotly_chart(
-    p.make_energy_chart(cdf, c.FOSSIL_SOURCES, "Fossil Fuels by Source"),
-    width="stretch",
-)
-st.plotly_chart(
-    p.make_energy_chart(cdf, c.LOW_CARBON_SOURCES, "Low-Carbon Energy by Source"),
-    width="stretch",
-)
+mix_options = {
+    "Overview": c.OVERVIEW_SOURCES,
+    "Fossil Fuels": c.FOSSIL_SOURCES,
+    "Low-Carbon": c.LOW_CARBON_SOURCES,
+}
+mix_choice = st.selectbox("Select energy breakdown", list(mix_options.keys()))
+selected_sources = mix_options[mix_choice]
 
-st.divider()
-st.subheader("GDP, Energy, and CO2 Trends")
+chart_left, chart_right = st.columns([1, 1.35])
 
-dec_fig = p.make_decoupling_chart(cdf)
-if dec_fig is None:
-    st.info("Not enough overlapping years for the indexed chart.")
-else:
-    st.plotly_chart(dec_fig, width="stretch")
+with chart_left:
+    pie_fig = p.make_energy_pie(cdf, selected_sources, mix_choice, height=340)
+    if pie_fig is None:
+        st.info("No data available for this snapshot.")
+    else:
+        st.plotly_chart(pie_fig, width="stretch")
+
+with chart_right:
+    mix_fig = p.make_energy_chart(cdf, selected_sources, f"{mix_choice} Over Time")
+    if mix_fig is None:
+        st.info("No data available for this trend.")
+    else:
+        st.plotly_chart(mix_fig, width="stretch")
 
 st.divider()
 st.subheader("What-If Fossil Phase-Out Simulator")
@@ -118,7 +105,7 @@ else:
     m2.metric(
         "Projected CO2",
         f"{sim['new_co2_mt']:,.1f} Mt",
-        delta=f"-{sim['saved_co2_mt']:,.1f} Mt",
+        delta=f"-{sim['saved_co2_mt']:,.1f} Mt", 
         delta_color="inverse",
     )
     m3.metric("Reduction", f"{sim['reduction_pct']:.1f}%")
@@ -126,7 +113,7 @@ else:
 st.divider()
 st.subheader("Country Data Table")
 
-col_names = {col: label for label, col in c.FEATURE_OPTIONS.items()} | {"year": "Year"}
+col_names = {col: label for label, (col, _) in c.OPTIONS.items()} | {"year": "Year"}
 existing_cols = [col for col in c.TABLE_COLS if col in cdf.columns]
 show_df = cdf[existing_cols].sort_values("year", ascending=False).reset_index(drop=True).rename(columns=col_names)
 st.dataframe(show_df, width="stretch", hide_index=True)
