@@ -1,7 +1,7 @@
 """Shared configuration constants for sources, palettes, and UI options."""
 
 # Lists 
-OVERVIEW_SOURCES = [
+FOSSIL_LOW_CARBON_SOURCES = [
     ("fossil_fuels_energy_share_pct", "Fossil fuels"),
     ("low_carbon_energy_share_pct", "Low carbon"),
 ]

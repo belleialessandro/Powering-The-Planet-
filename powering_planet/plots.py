@@ -112,14 +112,7 @@ def make_energy_pie(df, sources, title, height=260):
     )
     fig.update_layout(
         margin=dict(t=40, b=45, l=10, r=10),
-        legend=dict(
-            orientation="h",
-            x=0.5,
-            xanchor="center",
-            y=-0.05,
-            yanchor="top",
-            tracegroupgap=8,
-        ),
+        legend=dict(orientation="h", yanchor="top", y=-0.05, xanchor="center", x=0.5),
     )
     return fig
 

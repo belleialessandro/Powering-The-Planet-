@@ -109,10 +109,11 @@ st.divider()
 st.subheader("Energy Mix Comparison")
 
 mix_options = {
-    "Fossil vs. Low-Carbon": c.OVERVIEW_SOURCES,
-    "Fossil Fuels by Source": c.FOSSIL_SOURCES,
-    "Low-Carbon Energy by Source": c.LOW_CARBON_SOURCES,
+    "Fossil vs Low-Carbon": c.FOSSIL_LOW_CARBON_SOURCES,
+    "Fossil Fuels": c.FOSSIL_SOURCES,
+    "Low-Carbon": c.LOW_CARBON_SOURCES,
 }
+
 mix_choice = st.selectbox("Select energy mix chart", list(mix_options.keys()))
 selected_sources = mix_options[mix_choice]
 

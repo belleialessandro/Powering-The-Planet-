@@ -61,10 +61,11 @@ st.divider()
 st.subheader("Energy Mix Breakdown")
 
 mix_options = {
-    "Overview": c.OVERVIEW_SOURCES,
+    "Fossil vs Low-Carbon": c.FOSSIL_LOW_CARBON_SOURCES,
     "Fossil Fuels": c.FOSSIL_SOURCES,
     "Low-Carbon": c.LOW_CARBON_SOURCES,
 }
+
 mix_choice = st.selectbox("Select energy breakdown", list(mix_options.keys()))
 selected_sources = mix_options[mix_choice]
 
@@ -105,7 +106,7 @@ else:
     m2.metric(
         "Projected CO2",
         f"{sim['new_co2_mt']:,.1f} Mt",
-        delta=f"-{sim['saved_co2_mt']:,.1f} Mt", 
+        delta=f"-{sim['saved_co2_mt']:,.1f} Mt",
         delta_color="inverse",
     )
     m3.metric("Reduction", f"{sim['reduction_pct']:.1f}%")
@@ -115,5 +116,10 @@ st.subheader("Country Data Table")
 
 col_names = {col: label for label, (col, _) in c.OPTIONS.items()} | {"year": "Year"}
 existing_cols = [col for col in c.TABLE_COLS if col in cdf.columns]
-show_df = cdf[existing_cols].sort_values("year", ascending=False).reset_index(drop=True).rename(columns=col_names)
+show_df = (
+    cdf[existing_cols]
+    .sort_values("year", ascending=False)
+    .reset_index(drop=True)
+    .rename(columns=col_names)
+)
 st.dataframe(show_df, width="stretch", hide_index=True)
