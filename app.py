@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-st.set_page_config(page_title="Powering the Planet", page_icon="🌍", layout="wide")
+st.set_page_config(page_title="Powering the Planet")
 
 pages = [
     st.Page("pages/country_profile.py", title="Country Profile", default=True),
