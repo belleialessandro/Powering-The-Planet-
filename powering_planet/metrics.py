@@ -29,8 +29,15 @@ def compute_cagr(start_val, end_val, years):
         return np.nan
     return float(((end_val / start_val) ** (1 / years) - 1) * 100)
 
-def fmt_diff(val_1, val_2, fmt, suffix=""):
-    """Format val_1 - val_2 with a sign, or None if either value is missing."""
-    if np.isnan(val_1) or np.isnan(val_2):
+def fmt_metric(val, fmt=",.1f", prefix="", suffix="", na="N/A"):
+    """Format a numeric KPI safely, returning `na` when missing or NaN."""
+    if val is None or (isinstance(val, float) and np.isnan(val)):
+        return na
+    return f"{prefix}{format(val, fmt.strip())}{suffix}"
+
+
+def fmt_diff_pct(val_1, val_2, fmt="+,.1f", suffix="%"):
+    """Format percentage difference of val_1 relative to val_2, or None if invalid."""
+    if np.isnan(val_1) or np.isnan(val_2) or val_2 == 0:
         return None
-    return f"{val_1 - val_2:{fmt}}{suffix}"
+    return f"{((val_1 - val_2) / abs(val_2)) * 100:{fmt}}{suffix}"

@@ -48,6 +48,13 @@ TABLE_COLS_RANK = [
     "gdp_pc_ppp",
     ]
 
+SHARED_KPIS = [
+    ("CO2", "co2", ",.1f", "+,.1f", "", " Mt", 1.0, "inverse"),
+    ("Total Energy", "total_energy_twh", ",.1f", "+,.1f", "", " TWh", 1.0, "off"),
+    ("GDP PPP", "gdp_ppp", ",.1f", "+,.1f", "$", "B", 1e-9, "off"),
+    ("Population", "population", ",.1f", "+,.1f", "", "M", 1e-6, "off"),
+]
+
 
 # Dictionaries
 COLORS = {
@@ -89,4 +96,10 @@ OPTIONS = {
     "GDP per Capita PPP ($)": ("gdp_pc_ppp", False),
     "GDP PPP ($)": ("gdp_ppp", False),
     "Population": ("population", False),
+}
+
+MIX_OPTIONS = {
+    "Fossil vs Low-Carbon": FOSSIL_LOW_CARBON_SOURCES,
+    "Fossil Fuels": FOSSIL_SOURCES,
+    "Low-Carbon": LOW_CARBON_SOURCES,
 }

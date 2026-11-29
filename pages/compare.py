@@ -12,6 +12,7 @@ data_file = os.path.join(os.path.dirname(__file__), "..", d.DEFAULT_DATA_PATH)
 df = st.cache_data(d.load_data)(data_file)
 
 st.title("Country Comparator")
+st.divider()
 
 countries = d.get_countries(df)
 
@@ -46,39 +47,22 @@ for col_ui, cdf_self, name_self, cdf_other in [
         dec = d.decoupling_status(cdf_self)
         st.caption(f"Decoupling: {dec['status']}")
 
-        co2_1, _ = d.latest_value(cdf_self, "co2")
-        eng_1, _ = d.latest_value(cdf_self, "total_energy_twh")
-        gdp_1, _ = d.latest_value(cdf_self, "gdp_pc_ppp")
-        low_1, _ = d.latest_value(cdf_self, "low_carbon_energy_share_pct")
+        grid_cols = [st.columns(2), st.columns(2)]
+        for idx, (label, col_name, fmt, diff_fmt, prefix, suffix, scale, d_color) in enumerate(
+            c.SHARED_KPIS
+        ):
+            v_self, _ = d.latest_value(cdf_self, col_name)
+            v_other, _ = d.latest_value(cdf_other, col_name)
+            s_self = v_self * scale if not np.isnan(v_self) else np.nan
+            s_other = v_other * scale if not np.isnan(v_other) else np.nan
 
-        co2_2, _ = d.latest_value(cdf_other, "co2")
-        eng_2, _ = d.latest_value(cdf_other, "total_energy_twh")
-        gdp_2, _ = d.latest_value(cdf_other, "gdp_pc_ppp")
-        low_2, _ = d.latest_value(cdf_other, "low_carbon_energy_share_pct")
-
-        col_a, col_b = st.columns(2)
-        col_a.metric(
-            "CO2",
-            "N/A" if np.isnan(co2_1) else f"{co2_1:,.1f} Mt",
-            delta=m.fmt_diff(co2_1, co2_2, "+,.1f", " Mt"),
-            delta_color="inverse",
-        )
-        col_b.metric(
-            "Total Energy",
-            "N/A" if np.isnan(eng_1) else f"{eng_1:,.1f} TWh",
-            delta=m.fmt_diff(eng_1, eng_2, "+,.1f", " TWh"),
-            delta_color="off",
-        )
-        col_a.metric(
-            "GDP / Capita",
-            "N/A" if np.isnan(gdp_1) else f"${gdp_1:,.0f}",
-            delta=m.fmt_diff(gdp_1, gdp_2, "+,.0f"),
-        )
-        col_b.metric(
-            "Low-Carbon Share",
-            "N/A" if np.isnan(low_1) else f"{low_1:,.1f}%",
-            delta=m.fmt_diff(low_1, low_2, "+,.1f", "%"),
-        )
+            target_cell = grid_cols[idx // 2][idx % 2]
+            target_cell.metric(
+                label,
+                m.fmt_metric(s_self, fmt=fmt, prefix=prefix, suffix=suffix),
+                delta=m.fmt_diff_pct(s_self, s_other, diff_fmt, "%"),
+                delta_color=d_color,
+            )
 
 st.divider()
 st.subheader("Trend Comparison")
@@ -108,23 +92,25 @@ else:
 st.divider()
 st.subheader("Energy Mix Comparison")
 
-mix_options = {
-    "Fossil vs Low-Carbon": c.FOSSIL_LOW_CARBON_SOURCES,
-    "Fossil Fuels": c.FOSSIL_SOURCES,
-    "Low-Carbon": c.LOW_CARBON_SOURCES,
-}
-
-mix_choice = st.selectbox("Select energy mix chart", list(mix_options.keys()))
-selected_sources = mix_options[mix_choice]
+mix_choice = st.selectbox("Select energy mix chart", list(c.MIX_OPTIONS.keys()))
+selected_sources = c.MIX_OPTIONS[mix_choice]
 
 mix_left, mix_right = st.columns(2)
-with mix_left:
-    st.plotly_chart(
-        p.make_energy_chart(cdf_1, selected_sources, f"{country_1}: {mix_choice}"),
-        width="stretch",
-    )
-with mix_right:
-    st.plotly_chart(
-        p.make_energy_chart(cdf_2, selected_sources, f"{country_2}: {mix_choice}"),
-        width="stretch",
-    )
+for col_ui, cdf_country, name_country in [
+    (mix_left, cdf_1, country_1),
+    (mix_right, cdf_2, country_2),
+]:
+    with col_ui:
+        mix_fig = p.make_energy_chart(cdf_country, selected_sources, f"{name_country}: {mix_choice}")
+        if mix_fig is None:
+            st.info(f"No trend data available for {name_country}.")
+        else:
+            st.plotly_chart(mix_fig, width="stretch")
+
+        pie_fig = p.make_energy_pie(cdf_country, selected_sources, name_country, height=340)
+        if pie_fig is None:
+            st.info(f"No snapshot data available for {name_country}.")
+        else:
+            st.plotly_chart(pie_fig, width="stretch")
+
+st.divider()

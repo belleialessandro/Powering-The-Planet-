@@ -6,6 +6,7 @@ import streamlit as st
 from powering_planet import analysis as a
 from powering_planet import config as c
 from powering_planet import dataset as d
+from powering_planet import metrics as m
 from powering_planet import plots as p
 
 
@@ -30,44 +31,27 @@ default_start = max(min_year, max_year - 30)
 years = st.sidebar.slider("Year range", min_year, max_year, (default_start, max_year))
 
 cdf = d.filter_country(df, country, years=years)
+
 st.title(f"{country} ({years[0]}–{years[1]})")
+st.divider()
 
-co2_val, co2_yr = d.latest_value(cdf, "co2")
-gdp_val, gdp_yr = d.latest_value(cdf, "gdp_ppp")
-eng_val, eng_yr = d.latest_value(cdf, "total_energy_twh")
 dec = d.decoupling_status(cdf)
+st.caption(f"Decoupling: {dec['status']}")
 
-c1, c2, c3, c4 = st.columns(4)
-c1.metric(
-    f"CO2 ({co2_yr})" if co2_yr else "CO2",
-    "N/A" if np.isnan(co2_val) else f"{co2_val:,.1f} Mt",
-)
-c2.metric(
-    f"GDP PPP ({gdp_yr})" if gdp_yr else "GDP PPP",
-    "N/A" if np.isnan(gdp_val) else f"${gdp_val / 1e9:,.1f} B",
-)
-c3.metric(
-    f"Total Energy ({eng_yr})" if eng_yr else "Total Energy",
-    "N/A" if np.isnan(eng_val) else f"{eng_val:,.1f} TWh",
-)
-c4.metric(
-    "Decoupling",
-    dec["status"],
-    delta=None if np.isnan(dec["co2_cagr"]) else f"{dec['co2_cagr']:+.1f}%/yr CO2",
-    delta_color="inverse",
-)
+kpi_cols = st.columns(len(c.SHARED_KPIS))
+for ui_col, (label, col_name, fmt, _, prefix, suffix, scale, _) in zip(kpi_cols, c.SHARED_KPIS):
+    val, yr = d.latest_value(cdf, col_name)
+    scaled_val = val * scale if not np.isnan(val) else np.nan
+    ui_col.metric(
+        f"{label} ({yr})" if yr else label,
+        m.fmt_metric(scaled_val, fmt=fmt, prefix=prefix, suffix=suffix),
+    )
 
 st.divider()
 st.subheader("Energy Mix Breakdown")
 
-mix_options = {
-    "Fossil vs Low-Carbon": c.FOSSIL_LOW_CARBON_SOURCES,
-    "Fossil Fuels": c.FOSSIL_SOURCES,
-    "Low-Carbon": c.LOW_CARBON_SOURCES,
-}
-
-mix_choice = st.selectbox("Select energy breakdown", list(mix_options.keys()))
-selected_sources = mix_options[mix_choice]
+mix_choice = st.selectbox("Select energy breakdown", list(c.MIX_OPTIONS.keys()))
+selected_sources = c.MIX_OPTIONS[mix_choice]
 
 chart_left, chart_right = st.columns([1, 1.35])
 

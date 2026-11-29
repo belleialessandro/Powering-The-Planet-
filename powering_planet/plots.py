@@ -129,52 +129,37 @@ def make_feature_scatter(
     year=None,
 ):
     """Build a scatter plot mapping up to four features: x, y, size, and color."""
-    required_cols = [c for c in (x_col, y_col) if c is not None]
-    plot_df = sub_df.dropna(subset=required_cols).copy()
+    required = [col for col in (x_col, y_col) if col is not None]
+    plot_df = sub_df.dropna(subset=required).copy()
     if plot_df.empty:
         return None
 
-    active_size = size_col if size_col and size_col in plot_df.columns else None
-    active_color = color_col if color_col and color_col in plot_df.columns else None
+    size_key = size_col if size_col and size_col in plot_df.columns else None
+    color_key = color_col if color_col and color_col in plot_df.columns else None
+    s_lbl = size_label or size_key
+    c_lbl = color_label or color_key
 
-    if active_size:
-        plot_df[active_size] = plot_df[active_size].fillna(0).clip(lower=0)
+    labels = {x_col: x_label, y_col: y_label}
+    title = f"{y_label} vs {x_label}"
 
-    labels = {
-        x_col: x_label,
-        y_col: y_label,
-    }
-    if active_size:
-        labels[active_size] = size_label or active_size
-    if active_color:
-        labels[active_color] = color_label or active_color
-
-    title_parts = [f"{y_label} vs. {x_label}"]
-    if active_color:
-        title_parts.append(f"coloured by {color_label or active_color}")
-    if active_size:
-        title_parts.append(f"sized by {size_label or active_size}")
-
-    title = " ".join(title_parts)
+    if size_key:
+        plot_df[size_key] = plot_df[size_key].fillna(0).clip(lower=0)
+        labels[size_key] = s_lbl
+        title += f" sized by {s_lbl}"
+    if color_key:
+        labels[color_key] = c_lbl
+        title += f" coloured by {c_lbl}"
     if year is not None:
-        title = f"{title} ({year})"
+        title += f" ({year})"
 
     fig = px.scatter(
-        plot_df,
-        x=x_col,
-        y=y_col,
-        size=active_size,
-        color=active_color,
+        plot_df, x=x_col, y=y_col, size=size_key, color=color_key,
         hover_name="country" if "country" in plot_df.columns else None,
-        color_continuous_scale="Tealgrn" if active_color else None,
-        labels=labels,
-        title=title,
-        template="plotly_white",
+        color_continuous_scale="Tealgrn" if color_key else None,
+        labels=labels, title=title, template="plotly_white",
     )
-
-    if active_color:
-        fig.update_layout(coloraxis_colorbar_title=color_label or active_color)
-
+    if color_key:
+        fig.update_layout(coloraxis_colorbar_title=c_lbl)
     return fig
 
 def make_comparison_line(cdf_1, country_1, cdf_2, country_2, col, label):

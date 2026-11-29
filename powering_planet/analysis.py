@@ -7,6 +7,7 @@ def simulate_phase_out(row, coal_cut_pct, oil_cut_pct=0, gas_cut_pct=0):
     total_twh = float(row["total_energy_twh"])
     co2_mt = float(row["co2"])
 
+    # If na then == 0
     coal_share = 0.0 if pd.isna(row.get("coal_energy_share_pct")) else float(row["coal_energy_share_pct"])
     oil_share = 0.0 if pd.isna(row.get("oil_energy_share_pct")) else float(row["oil_energy_share_pct"])
     gas_share = 0.0 if pd.isna(row.get("gas_energy_share_pct")) else float(row["gas_energy_share_pct"])
@@ -28,7 +29,7 @@ def simulate_phase_out(row, coal_cut_pct, oil_cut_pct=0, gas_cut_pct=0):
     reduction_pct = (saved_total / co2_mt * 100) if co2_mt > 0 else 0.0
 
     return {
-        "baseline_co2_mt": co2_mt,
+        "baseline_co2_mt": co2_mt ,
         "saved_co2_mt": saved_total,
         "new_co2_mt": new_co2,
         "reduction_pct": reduction_pct,
