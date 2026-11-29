@@ -37,6 +37,17 @@ TABLE_COLS = [
     "gdp_pc_ppp",
     "gdp_ppp",
 ]
+TABLE_COLS_RANK = [
+    "rank",
+    "country",
+    "iso_code",
+    "low_carbon_energy_share_pct",
+    "renewables_energy_share_pct",
+    "carbon_intensity_energy",
+    "co2_per_capita",
+    "gdp_pc_ppp",
+    ]
+
 
 # Dictionaries
 COLORS = {

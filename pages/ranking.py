@@ -44,18 +44,9 @@ else:
         val_text = "N/A" if pd.isna(val) or np.isnan(val) else f"{val:,.2f}"
         podium_cols[idx].metric(f"{medals[idx]}: {row['country']}", val_text)
 
-    table_cols = [
-        "rank",
-        "country",
-        "iso_code",
-        "low_carbon_energy_share_pct",
-        "renewables_energy_share_pct",
-        "carbon_intensity_energy",
-        "co2_per_capita",
-        "gdp_pc_ppp",
-    ]
-    existing_table_cols = [col for col in table_cols if col in ranked.columns]
-    table_df = ranked[existing_table_cols]
+    col_names = {col: label for label, col in c.FEATURE_OPTIONS.items()} | {"rank": "Rank", "country": "Country", "iso_code": "ISO Code"}
+    existing_cols = [col for col in c.TABLE_COLS_RANK if col in ranked.columns]
+    table_df = ranked[existing_cols].rename(columns=col_names)
 
     st.dataframe(table_df, width="stretch", hide_index=True)
     st.download_button(
