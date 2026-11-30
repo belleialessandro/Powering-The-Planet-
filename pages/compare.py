@@ -46,7 +46,7 @@ years = st.sidebar.slider("Year range", min_y, max_y, (default_start, max_y))
 cdf_1 = d.filter_country(df, country_1, years=years)
 cdf_2 = d.filter_country(df, country_2, years=years)
 
-# Side-by-side 2x2 KPI grids showing each country's latest value and % gap vs. the other
+# Side-by-side 2x2 KPI grids showing each country's latest value and % gap vs the other
 left_col, right_col = st.columns(2)
 for col_ui, cdf_self, name_self, cdf_other in [
     (left_col, cdf_1, country_1, cdf_2),
@@ -107,7 +107,7 @@ st.subheader("Energy Mix Comparison")
 mix_choice = st.selectbox("Select energy mix chart", list(c.MIX_OPTIONS.keys()))
 selected_sources = c.MIX_OPTIONS[mix_choice]
 
-# Stack time-series area chart above latest-year pie chart within each country column
+# Stack timeseries area chart above latest year pie chart within each country column
 mix_left, mix_right = st.columns(2)
 for col_ui, cdf_country, name_country in [
     (mix_left, cdf_1, country_1),
