@@ -8,7 +8,7 @@ RAW_DIR = os.path.join("data", "raw")
 OUT_PATH = os.path.join("data", "dataset.csv")
 START_YEAR = 1960
 
-# Source
+# Remote source URLs for OWID catalog tables and World Bank grapher series
 URLS = {
     "owid_energy.csv": "https://catalog.ourworldindata.org/energy/owid_energy/owid_energy.csv",
     "owid_co2.csv": "https://catalog.ourworldindata.org/emissions/owid_co2/owid_co2.csv",
@@ -16,7 +16,7 @@ URLS = {
     "wb_gdp_total.csv": "https://ourworldindata.org/grapher/gdp-worldbank.csv?v=1&csvType=full&useColumnShortNames=true",
 }
 
-# What to keep
+# Energy and demographic columns retained from the OWID energy catalog table
 ENERGY_COLS = [
     "country",
     "iso_code",
@@ -37,6 +37,7 @@ ENERGY_COLS = [
     "total_energy_twh",
 ]
 
+# Emissions columns retained from the OWID CO2 catalog table for merging on iso_code and year
 CO2_COLS = [
     "iso_code",
     "year",
@@ -46,20 +47,21 @@ CO2_COLS = [
 ]
 
 
-# Call Chain
 def download_file(url, path):
     """Download a file from the web if it is not already on disk.
 
+    Args:
+        url: Remote URL to fetch via HTTP GET.
+        path: Local destination file path where downloaded bytes are written.
+
     Functioning:
-    - Checks whether `path` already exists; if so, skips the network request
-      to avoid redundant downloads.
-    - Creates any missing parent directories for `path`.
-    - Sends an HTTP GET request with a 30-second timeout, raises an error on
-      bad HTTP status codes, and writes the raw bytes to `path`.
+        - Skips the download if `path` already exists on disk.
+        - Creates parent directories for `path` when needed, requests `url` with
+          a 30-second timeout, raises on non-2xx HTTP responses, and writes the
+          response body to `path`.
 
     Output:
-    - Returns `None`. Writes the downloaded file to `path` if not already
-      present.
+        Returns `None`.
     """
     if os.path.exists(path):
         return
@@ -73,16 +75,18 @@ def download_file(url, path):
 
 
 def download_all(raw_dir=RAW_DIR):
-    """Download all raw CSV files.
+    """Download all raw CSV files defined in `URLS`.
+
+    Args:
+        raw_dir: Directory where raw CSV files are stored; defaults to
+            `RAW_DIR`.
 
     Functioning:
-    - Iterates over each `(filename, url)` pair in `URLS`.
-    - Builds the target file path inside `raw_dir` and delegates downloading
-      and caching to `download_file`.
+        - Iterates over `(filename, url)` entries in `URLS` and calls
+          `download_file` for each target path inside `raw_dir`.
 
     Output:
-    - Returns `None`. Ensures all raw CSV files defined in `URLS` are present
-      under `raw_dir`.
+        Returns `None`.
     """
     for filename, url in URLS.items():
         path = os.path.join(raw_dir, filename)
@@ -92,13 +96,18 @@ def download_all(raw_dir=RAW_DIR):
 def load_catalog_csv(path, cols, start_year=START_YEAR):
     """Load an OWID catalog CSV and filter by year and ISO code.
 
+    Args:
+        path: Path to the OWID catalog CSV file.
+        cols: List of column names to select from the loaded DataFrame.
+        start_year: Minimum year (inclusive) to keep; defaults to
+            `START_YEAR`.
+
     Functioning:
-    - Reads the CSV at `path` into a pandas DataFrame.
-    - Keeps only rows with a non-null `iso_code` and `year >= start_year`.
-    - Returns a copy containing only the requested `cols`.
+        - Reads the CSV at `path`, filters out rows with missing `iso_code` or
+          `year < start_year`, and returns a copy restricted to `cols`.
 
     Output:
-    - Returns a filtered `pd.DataFrame` with the columns specified in `cols`.
+        Returns a filtered `pd.DataFrame` containing `cols`.
     """
     df = pd.read_csv(path)
     df = df[df["iso_code"].notna() & (df["year"] >= start_year)]
@@ -108,18 +117,25 @@ def load_catalog_csv(path, cols, start_year=START_YEAR):
 def load_grapher_csv(path, new_col, start_year=START_YEAR):
     """Load an OWID grapher CSV and rename its value column.
 
+    Args:
+        path: Path to the OWID grapher CSV file.
+        new_col: Target column name for the extracted indicator values.
+        start_year: Minimum year (inclusive) to keep; defaults to
+            `START_YEAR`.
+
     Functioning:
-    - Reads the grapher CSV at `path` into a pandas DataFrame.
-    - Keeps only rows with a non-null `code` and `year >= start_year`.
-    - Finds the first value column outside `("entity", "code", "year")`,
-      renames `code` to `iso_code` and that value column to `new_col`.
+        - Reads the CSV at `path`, keeps rows with a non-null `code` and
+          `year >= start_year`, locates the first column outside
+          `("entity", "code", "year")`, and renames `code` to `iso_code` and
+          that indicator column to `new_col`.
 
     Output:
-    - Returns a `pd.DataFrame` with columns `["iso_code", "year", new_col]`.
+        Returns a `pd.DataFrame` with columns `["iso_code", "year", new_col]`.
     """
     df = pd.read_csv(path)
     df = df[df["code"].notna() & (df["year"] >= start_year)]
 
+    # Identify the first data column beyond the standard entity/code/year metadata columns
     value_col = None
     for col in df.columns:
         if col not in ("entity", "code", "year"):
@@ -133,23 +149,31 @@ def load_grapher_csv(path, new_col, start_year=START_YEAR):
 def build_dataset(raw_dir=RAW_DIR, out_path=OUT_PATH, start_year=START_YEAR):
     """Merge energy, CO2, and GDP tables and save to CSV.
 
+    Args:
+        raw_dir: Directory containing the downloaded raw CSV files; defaults to
+            `RAW_DIR`.
+        out_path: Output CSV path for the merged dataset; defaults to
+            `OUT_PATH`.
+        start_year: Minimum year (inclusive) to retain; defaults to
+            `START_YEAR`.
+
     Functioning:
-    - Loads the four raw CSVs (`owid_energy.csv`, `owid_co2.csv`,
-      `wb_gdp_pc.csv`, `wb_gdp_total.csv`) filtered from `start_year`.
-    - Left-joins CO2 and both GDP tables onto the base energy table using
-      `["iso_code", "year"]` as keys.
-    - Sorts rows by `["iso_code", "year"]`, resets the index, creates parent
-      directories for `out_path` if needed, and writes `out_path` without an
-      index column.
+        - Loads energy, CO2, GDP per capita (PPP), and total GDP (PPP) tables
+          from `raw_dir` filtered from `start_year`.
+        - Left-merges CO2 and both GDP series onto the energy table on
+          `["iso_code", "year"]`, sorts by `["iso_code", "year"]`, resets the
+          index, creates output parent directories if needed, and writes the
+          merged CSV without row indices.
 
     Output:
-    - Returns the merged, sorted `pd.DataFrame` and saves it to `out_path`.
+        Returns the merged, sorted `pd.DataFrame` and saves it to `out_path`.
     """
     energy = load_catalog_csv(os.path.join(raw_dir, "owid_energy.csv"), ENERGY_COLS, start_year)
     co2 = load_catalog_csv(os.path.join(raw_dir, "owid_co2.csv"), CO2_COLS, start_year)
     gdp_pc = load_grapher_csv(os.path.join(raw_dir, "wb_gdp_pc.csv"), "gdp_pc_ppp", start_year)
     gdp_total = load_grapher_csv(os.path.join(raw_dir, "wb_gdp_total.csv"), "gdp_ppp", start_year)
 
+    # Left-join supplementary series onto energy so country-year rows from owid_energy are preserved
     df = energy.merge(co2, on=["iso_code", "year"], how="left")
     df = df.merge(gdp_pc, on=["iso_code", "year"], how="left")
     df = df.merge(gdp_total, on=["iso_code", "year"], how="left")
@@ -162,6 +186,7 @@ def build_dataset(raw_dir=RAW_DIR, out_path=OUT_PATH, start_year=START_YEAR):
     return df
 
 
+# Run full download and dataset build when executed directly as a script
 if __name__ == "__main__":
     download_all()
     build_dataset()
