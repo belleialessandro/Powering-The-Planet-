@@ -44,7 +44,7 @@ Derived columns added on load (`powering_planet/metrics.py` / `dataset.py`) incl
 
 - **OWID Energy Data:** Hannah Ritchie, Pablo Rosado, and Max Roser (2023) — *"Energy"*. Published online at [OurWorldInData.org](https://ourworldindata.org/energy). Data repository: [github.com/owid/energy-data](https://github.com/owid/energy-data).
 - **OWID CO₂ Data:** Hannah Ritchie, Max Roser, and Pablo Rosado (2020) — *"CO₂ and Greenhouse Gas Emissions"*. Published online at [OurWorldInData.org](https://ourworldindata.org/co2-and-greenhouse-gas-emissions). Data repository: [github.com/owid/co2-data](https://github.com/owid/co2-data).
-- **World Bank GDP (PPP):** World Bank, *World Development Indicators (WDI)* — GDP, PPP (constant international $) and GDP per capita, PPP (constant international $), accessed via [Our World in Data](https://ourworldindata.org/grapher/gdp-worldbank).
+- **World Bank GDP (PPP):** World Bank, *World Development Indicators (WDI)* — GDP, PPP and GDP per capita, PPP, accessed via [Our World in Data](https://ourworldindata.org/grapher/gdp-worldbank).
 
 ---
 
