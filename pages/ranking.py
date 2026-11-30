@@ -21,7 +21,7 @@ df = cached_load_data(data_file)
 
 st.title("Country Ranking")
 
-# Populate year selector from available dataset years, defaulting to 5 when present
+# Populate year selector from available dataset years, defaulting to 2025 when present
 all_years = sorted(df["year"].dropna().astype(int).unique().tolist())
 default_year = 2025 if 2025 in all_years else all_years[-1]
 year = st.sidebar.selectbox("Year", all_years, index=all_years.index(default_year))
@@ -73,11 +73,11 @@ else:
 st.divider()
 st.subheader("Top 10 Countries by Indicator")
 
-# Horizontal bar chart of the 10 highest-scoring countries for the chosen indicator
+# Bar chart of the top 10 countries respecting the metric's ascending/descending direction
 feat_label = st.selectbox("Indicator", list(c.OPTIONS.keys()))
-feat_col, _ = c.OPTIONS[feat_label]
+feat_col, feat_ascending = c.OPTIONS[feat_label]
 
-ranked_feat = d.rank_countries(df, year=year, sort_by=feat_col, ascending=False)
+ranked_feat = d.rank_countries(df, year=year, sort_by=feat_col, ascending=feat_ascending)
 top10 = ranked_feat.head(10)
 
 if top10.empty:
@@ -89,7 +89,7 @@ st.divider()
 st.subheader("Country Scatter Plot")
 
 # Use year_df as the base pool so country filtering and 4-feature scatter share the same year
-year_df = d.rank_countries(df, year=year, sort_by=feat_col, ascending=False)
+year_df = d.rank_countries(df, year=year, sort_by=feat_col, ascending=feat_ascending)
 available_countries = d.get_countries(year_df)
 
 # Select up to four dimensions (x, y, bubble size, and color) with preset defaults
