@@ -21,9 +21,9 @@ df = cached_load_data(data_file)
 
 st.title("Country Ranking")
 
-# Populate year selector from available dataset years, defaulting to 2024 when present
+# Populate year selector from available dataset years, defaulting to 5 when present
 all_years = sorted(df["year"].dropna().astype(int).unique().tolist())
-default_year = 2024 if 2024 in all_years else all_years[-1]
+default_year = 2025 if 2025 in all_years else all_years[-1]
 year = st.sidebar.selectbox("Year", all_years, index=all_years.index(default_year))
 
 st.divider()
