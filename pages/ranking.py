@@ -14,9 +14,10 @@ def cached_load_data(path):
     """Load the dataset once and cache it across interactions."""
     return d.load_data(path)
 
-# Resolve dataset path relative to this page file and cache the loaded DataFrame
+
+# Resolve dataset path relative to this page file and load via the cached helper
 data_file = os.path.join(os.path.dirname(__file__), "..", d.DEFAULT_DATA_PATH)
-df = st.cache_data(d.load_data)(data_file)
+df = cached_load_data(data_file)
 
 st.title("Country Ranking")
 
@@ -34,6 +35,12 @@ metric_label = st.selectbox("Rank by", list(ranking_options.keys()))
 sort_col, ascending = ranking_options[metric_label]
 
 ranked = d.rank_countries(df, year=year, sort_by=sort_col, ascending=ascending)
+
+# Exclude countries with missing values in any displayed ranking column
+existing_cols = [col for col in c.TABLE_COLS_RANK if col in ranked.columns]
+ranked = ranked.dropna(subset=existing_cols).reset_index(drop=True)
+if "rank" in ranked.columns:
+    ranked["rank"] = ranked.index + 1
 
 if ranked.empty:
     st.info("No data available for this year and metric.")
@@ -53,7 +60,6 @@ else:
         {col: label for label, (col, _) in c.OPTIONS.items()}
         | {"rank": "Rank", "country": "Country", "iso_code": "ISO Code"}
     )
-    existing_cols = [col for col in c.TABLE_COLS_RANK if col in ranked.columns]
     table_df = ranked[existing_cols].rename(columns=col_names)
 
     st.dataframe(table_df, width="stretch", hide_index=True)
