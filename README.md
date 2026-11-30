@@ -29,16 +29,22 @@ Built for the **Coding for Data Science and Data Management** course (M.Sc. in D
 
 ---
 
-## 📊 Data Sources & Data Structure
+## 📊 Data Sources & Citations
 
-The automated pipeline (`powering_planet/api.py`) fetches and merges four open macroeconomic and energy datasets from `1960` onward on `["iso_code", "year"]` into `data/dataset.csv`:
+The automated pipeline (`powering_planet/api.py`) fetches and merges four open datasets from `1960` onward on `["iso_code", "year"]` into `data/dataset.csv`:
 
-1. **Our World in Data (OWID) — Energy Data:** Primary energy consumption (TWh), population, and fuel share columns (`country`, `iso_code`, `population`, `year`, `total_energy_twh`, and source share columns).
-2. **Our World in Data (OWID) — CO₂:** Territorial CO₂ emissions (`co2`, Mt), CO₂ per capita (`co2_per_capita`), and share of global CO₂ (`share_global_co2`).
-3. **World Bank GDP per Capita (via OWID Grapher):** PPP GDP per capita (`gdp_pc_ppp`, constant international $).
-4. **World Bank Total GDP (via OWID Grapher):** Total PPP GDP (`gdp_ppp`, constant international $).
+1. **Our World in Data (OWID) — Energy Dataset:** Primary energy consumption (`TWh`), population, and fuel share columns (`country`, `iso_code`, `population`, `year`, `total_energy_twh`, and source share columns), compiled by OWID from the *Energy Institute — Statistical Review of World Energy* and *EIA*.
+2. **Our World in Data (OWID) — CO₂ and Greenhouse Gas Emissions Dataset:** Territorial CO₂ emissions (`co2`, Mt), CO₂ per capita (`co2_per_capita`), and share of global CO₂ (`share_global_co2`), compiled by OWID from the *Global Carbon Budget (Global Carbon Project)*.
+3. **World Bank — GDP per Capita, PPP (via OWID Grapher):** PPP GDP per capita (`gdp_pc_ppp`, constant international $), sourced from the *World Bank World Development Indicators (WDI)*.
+4. **World Bank — Total GDP, PPP (via OWID Grapher):** Total PPP GDP (`gdp_ppp`, constant international $), sourced from the *World Bank World Development Indicators (WDI)*.
 
 Derived columns added on load (`powering_planet/metrics.py` / `dataset.py`) include `carbon_intensity_energy` (Mt CO₂ / TWh) and `energy_intensity_gdp` (TWh / $B GDP).
+
+### Data Attributions
+
+- **OWID Energy Data:** Hannah Ritchie, Pablo Rosado, and Max Roser (2023) — *"Energy"*. Published online at [OurWorldInData.org](https://ourworldindata.org/energy). Data repository: [github.com/owid/energy-data](https://github.com/owid/energy-data).
+- **OWID CO₂ Data:** Hannah Ritchie, Max Roser, and Pablo Rosado (2020) — *"CO₂ and Greenhouse Gas Emissions"*. Published online at [OurWorldInData.org](https://ourworldindata.org/co2-and-greenhouse-gas-emissions). Data repository: [github.com/owid/co2-data](https://github.com/owid/co2-data).
+- **World Bank GDP (PPP):** World Bank, *World Development Indicators (WDI)* — GDP, PPP (constant international $) and GDP per capita, PPP (constant international $), accessed via [Our World in Data](https://ourworldindata.org/grapher/gdp-worldbank).
 
 ---
 
@@ -46,7 +52,7 @@ Derived columns added on load (`powering_planet/metrics.py` / `dataset.py`) incl
 
 ### 1. Clone the repository
 ```bash
-git clone [https://github.com/belleialessandro/Powering-The-Planet-.git](https://github.com/belleialessandro/Powering-The-Planet-.git)
+git clone https://github.com/belleialessandro/Powering-The-Planet-.git
 cd Powering-The-Planet-
 ```
 
@@ -89,12 +95,9 @@ Open the local URL printed in the terminal (typically `http://localhost:8501`).
 Powering-The-Planet-/
 ├── app.py                   # Streamlit multi-page application entrypoint
 ├── requirements.txt         # Project dependencies
-├── data/
-│   ├── raw/                 # Cached raw source CSVs (downloaded via api.py)
-│   └── dataset.csv          # Cleaned, merged panel dataset
 ├── notebooks/
-│   ├── inspect.ipynb        # Pre-merge CSV exploration
-│   └── walkthrough.ipynb    # Demonstration and visual walkthrough
+│   └──  inspect.ipynb        # Pre-merge CSV exploration
+│   
 ├── pages/
 │   ├── country_profile.py   # Country energy mix, decoupling, simulator & data table
 │   ├── compare.py           # Head-to-head country comparison page
@@ -102,9 +105,13 @@ Powering-The-Planet-/
 └── powering_planet/
     ├── __init__.py
     ├── api.py               # Automated data fetching and preprocessing pipeline
-    ├── dataset.py           # EnergyDataset and CountryProfile classes
-    ├── metrics.py           # Energy groups, intensity metrics, CAGR & flag helpers
+    ├── dataset.py           # Cleaned, merged panel dataset
+    ├── metrics.py           # Intensity metrics, TWh conversion, CAGR & formatting helpers
     ├── analysis.py          # Scenario modeling for fossil fuel phase-out
-    ├── config.py            # Shared configuration constants and palettes
+    ├── config.py            # Shared constants, metric mappings, table columns & color palettes
     └── plots.py             # Interactive Plotly charts
 ```
+
+## ✍️ Author
+
+- **Alessandro Bellei** — M.Sc. Data Science for Economics and Health (Università degli Studi di Milano) · GitHub: [@belleialessandro](https://github.com/belleialessandro)
