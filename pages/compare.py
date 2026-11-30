@@ -22,9 +22,9 @@ st.divider()
 
 countries = d.get_countries(df)
 
-# Default to Italy vs. Germany when available, with safe fallbacks for smaller datasets
+# Default to Italy vs France when available, with safe fallbacks for smaller datasets
 idx_1 = countries.index("Italy") if "Italy" in countries else 0
-idx_2 = countries.index("Germany") if "Germany" in countries else min(1, len(countries) - 1)
+idx_2 = countries.index("France") if "France" in countries else min(1, len(countries) - 1)
 
 country_1 = st.sidebar.selectbox("First country", countries, index=idx_1)
 country_2 = st.sidebar.selectbox("Second country", countries, index=idx_2)
