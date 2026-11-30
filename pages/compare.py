@@ -8,6 +8,12 @@ from powering_planet import dataset as d
 from powering_planet import metrics as m
 from powering_planet import plots as p
 
+@st.cache_data
+def cached_load_data(path):
+    """Load the dataset once and cache it across interactions."""
+    return d.load_data(path)
+
+# Resolve dataset path relative to this page file and cache the loaded DataFrame
 data_file = os.path.join(os.path.dirname(__file__), "..", d.DEFAULT_DATA_PATH)
 df = st.cache_data(d.load_data)(data_file)
 
@@ -16,16 +22,18 @@ st.divider()
 
 countries = d.get_countries(df)
 
+# Default to Italy vs. Germany when available, with safe fallbacks for smaller datasets
 idx_1 = countries.index("Italy") if "Italy" in countries else 0
 idx_2 = countries.index("Germany") if "Germany" in countries else min(1, len(countries) - 1)
 
 country_1 = st.sidebar.selectbox("First country", countries, index=idx_1)
 country_2 = st.sidebar.selectbox("Second country", countries, index=idx_2)
 
-# Raise warning is same country twice
+# Warn if the user selects the same country in both selectors
 if country_1 == country_2:
     st.warning("Choose two different countries to compare.")
 
+# Intersect both countries' full year ranges so the slider stays within shared data
 full_1 = d.filter_country(df, country_1)
 full_2 = d.filter_country(df, country_2)
 
@@ -34,9 +42,11 @@ max_y = int(min(full_1["year"].max(), full_2["year"].max()))
 default_start = max(min_y, max_y - 30)
 years = st.sidebar.slider("Year range", min_y, max_y, (default_start, max_y))
 
+# Slice both country series to the selected year window
 cdf_1 = d.filter_country(df, country_1, years=years)
 cdf_2 = d.filter_country(df, country_2, years=years)
 
+# Side-by-side 2x2 KPI grids showing each country's latest value and % gap vs. the other
 left_col, right_col = st.columns(2)
 for col_ui, cdf_self, name_self, cdf_other in [
     (left_col, cdf_1, country_1, cdf_2),
@@ -47,6 +57,7 @@ for col_ui, cdf_self, name_self, cdf_other in [
         dec = d.decoupling_status(cdf_self)
         st.caption(f"Decoupling: {dec['status']}")
 
+        # Map flat KPI index (0..3) into a 2x2 grid (row = idx // 2, col = idx % 2)
         grid_cols = [st.columns(2), st.columns(2)]
         for idx, (label, col_name, fmt, diff_fmt, prefix, suffix, scale, d_color) in enumerate(
             c.SHARED_KPIS
@@ -67,6 +78,7 @@ for col_ui, cdf_self, name_self, cdf_other in [
 st.divider()
 st.subheader("Trend Comparison")
 
+# Compare any selectable indicator across the chosen window with latest values above the line chart
 indicator_map = c.OPTIONS
 ind_label = st.selectbox("Select feature to compare", list(indicator_map.keys()))
 ind_col, _ = indicator_map[ind_label]
@@ -95,6 +107,7 @@ st.subheader("Energy Mix Comparison")
 mix_choice = st.selectbox("Select energy mix chart", list(c.MIX_OPTIONS.keys()))
 selected_sources = c.MIX_OPTIONS[mix_choice]
 
+# Stack time-series area chart above latest-year pie chart within each country column
 mix_left, mix_right = st.columns(2)
 for col_ui, cdf_country, name_country in [
     (mix_left, cdf_1, country_1),

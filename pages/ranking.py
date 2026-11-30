@@ -14,12 +14,13 @@ def cached_load_data(path):
     """Load the dataset once and cache it across interactions."""
     return d.load_data(path)
 
-
+# Resolve dataset path relative to this page file and cache the loaded DataFrame
 data_file = os.path.join(os.path.dirname(__file__), "..", d.DEFAULT_DATA_PATH)
-df = cached_load_data(data_file)
+df = st.cache_data(d.load_data)(data_file)
 
 st.title("Country Ranking")
 
+# Populate year selector from available dataset years, defaulting to 2024 when present
 all_years = sorted(df["year"].dropna().astype(int).unique().tolist())
 default_year = 2024 if 2024 in all_years else all_years[-1]
 year = st.sidebar.selectbox("Year", all_years, index=all_years.index(default_year))
@@ -27,6 +28,7 @@ year = st.sidebar.selectbox("Year", all_years, index=all_years.index(default_yea
 st.divider()
 st.subheader("Transition Ranking")
 
+# Restrict ranking selector to the first four transition/core metrics in c.OPTIONS
 ranking_options = dict(list(c.OPTIONS.items())[:4])
 metric_label = st.selectbox("Rank by", list(ranking_options.keys()))
 sort_col, ascending = ranking_options[metric_label]
@@ -36,6 +38,7 @@ ranked = d.rank_countries(df, year=year, sort_by=sort_col, ascending=ascending)
 if ranked.empty:
     st.info("No data available for this year and metric.")
 else:
+    # Top 3 podium cards above the full ranked table and CSV export
     top3 = ranked.head(3)
     podium_cols = st.columns(len(top3))
     medals = ["1st", "2nd", "3rd"]
@@ -45,7 +48,11 @@ else:
         val_text = "N/A" if pd.isna(val) or np.isnan(val) else f"{val:,.2f}"
         podium_cols[idx].metric(f"{medals[idx]}: {row['country']}", val_text)
 
-    col_names = {col: label for label, (col, _) in c.OPTIONS.items()} | {"rank": "Rank", "country": "Country", "iso_code": "ISO Code"}
+    # Rename internal columns to display labels and keep only columns present in ranked
+    col_names = (
+        {col: label for label, (col, _) in c.OPTIONS.items()}
+        | {"rank": "Rank", "country": "Country", "iso_code": "ISO Code"}
+    )
     existing_cols = [col for col in c.TABLE_COLS_RANK if col in ranked.columns]
     table_df = ranked[existing_cols].rename(columns=col_names)
 
@@ -60,6 +67,7 @@ else:
 st.divider()
 st.subheader("Top 10 Countries by Indicator")
 
+# Horizontal bar chart of the 10 highest-scoring countries for the chosen indicator
 feat_label = st.selectbox("Indicator", list(c.OPTIONS.keys()))
 feat_col, _ = c.OPTIONS[feat_label]
 
@@ -74,15 +82,18 @@ else:
 st.divider()
 st.subheader("Country Scatter Plot")
 
+# Use year_df as the base pool so country filtering and 4-feature scatter share the same year
 year_df = d.rank_countries(df, year=year, sort_by=feat_col, ascending=False)
 available_countries = d.get_countries(year_df)
 
+# Select up to four dimensions (x, y, bubble size, and color) with preset defaults
 col_x, col_y, col_size, col_color = st.columns(4)
 x_label = col_x.selectbox("X-axis feature", list(c.OPTIONS.keys()), index=3)
 y_label = col_y.selectbox("Y-axis feature", list(c.OPTIONS.keys()), index=2)
 size_label = col_size.selectbox("Size feature", list(c.OPTIONS.keys()), index=20)
 color_label = col_color.selectbox("Color feature", list(c.OPTIONS.keys()), index=1)
 
+# Empty multiselect includes all available countries for the selected year
 selected_countries = st.multiselect(
     "Filter countries (leave empty to show all countries)",
     options=available_countries,

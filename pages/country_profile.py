@@ -15,12 +15,13 @@ def cached_load_data(path):
     """Load the dataset once and cache it across interactions."""
     return d.load_data(path)
 
-
+# Resolve dataset path relative to this page file and cache the loaded DataFrame
 data_file = os.path.join(os.path.dirname(__file__), "..", d.DEFAULT_DATA_PATH)
-df = cached_load_data(data_file)
+df = st.cache_data(d.load_data)(data_file)
 
 countries = d.get_countries(df)
 
+# Default to Italy when available, then slice the selected country to the chosen year window
 default_index = countries.index("Italy") if "Italy" in countries else 0
 country = st.sidebar.selectbox("Country", countries, index=default_index)
 
@@ -35,6 +36,7 @@ cdf = d.filter_country(df, country, years=years)
 st.title(f"{country} ({years[0]}–{years[1]})")
 st.divider()
 
+# Display decoupling classification and latest scaled values for each shared KPI
 dec = d.decoupling_status(cdf)
 st.caption(f"Decoupling: {dec['status']}")
 
@@ -50,6 +52,7 @@ for ui_col, (label, col_name, fmt, _, prefix, suffix, scale, _) in zip(kpi_cols,
 st.divider()
 st.subheader("Energy Mix Breakdown")
 
+# Show latest-year pie snapshot on the left and multi-year stacked area trend on the right
 mix_choice = st.selectbox("Select energy breakdown", list(c.MIX_OPTIONS.keys()))
 selected_sources = c.MIX_OPTIONS[mix_choice]
 
@@ -72,6 +75,7 @@ with chart_right:
 st.divider()
 st.subheader("What-If Fossil Phase-Out Simulator")
 
+# Use the latest row in the selected window that has both total energy and CO2 data
 valid_rows = cdf.dropna(subset=["total_energy_twh", "co2"])
 if valid_rows.empty:
     st.info("No complete energy and CO2 rows in this year range.")
@@ -98,6 +102,7 @@ else:
 st.divider()
 st.subheader("Country Data Table")
 
+# Map internal column names to human-readable labels and show most recent years first
 col_names = {col: label for label, (col, _) in c.OPTIONS.items()} | {"year": "Year"}
 existing_cols = [col for col in c.TABLE_COLS if col in cdf.columns]
 show_df = (
