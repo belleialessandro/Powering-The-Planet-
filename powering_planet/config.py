@@ -1,6 +1,7 @@
 """Shared configuration constants for sources, palettes, and UI options."""
 
 # Lists 
+## Energy Mix breakup per type
 FOSSIL_LOW_CARBON_SOURCES = [
     ("fossil_fuels_energy_share_pct", "Fossil fuels"),
     ("low_carbon_energy_share_pct", "Low carbon"),
@@ -21,6 +22,7 @@ LOW_CARBON_SOURCES = [
     ("other_renewables_including_bioenergy_energy_share_pct", "Other"),
 ]
 
+## Tables columns
 TABLE_COLS = [
     "year",
     "population",
@@ -48,6 +50,7 @@ TABLE_COLS_RANK = [
     "gdp_pc_ppp",
     ]
 
+## KPIs per country
 SHARED_KPIS = [
     ("CO2", "co2", ",.1f", "+,.1f", "", " Mt", 1.0, "inverse"),
     ("Total Energy", "total_energy_twh", ",.1f", "+,.1f", "", " TWh", 1.0, "off"),
@@ -57,6 +60,7 @@ SHARED_KPIS = [
 
 
 # Dictionaries
+## Energy Mix Palette
 COLORS = {
     "Fossil fuels": "#6d597a",
     "Low carbon": "#2a9d8f",
@@ -71,6 +75,7 @@ COLORS = {
     "Other": "#5b8c5a",
 }
 
+## Feature collector for many viewers
 OPTIONS = {
     "Low-Carbon Energy Share (%)": ("low_carbon_energy_share_pct", False),
     "Renewables Energy Share (%)": ("renewables_energy_share_pct", False),
@@ -98,6 +103,7 @@ OPTIONS = {
     "Population": ("population", False),
 }
 
+## Energy Mix aggregator
 MIX_OPTIONS = {
     "Fossil vs Low-Carbon": FOSSIL_LOW_CARBON_SOURCES,
     "Fossil Fuels": FOSSIL_SOURCES,

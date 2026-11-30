@@ -46,7 +46,7 @@ years = st.sidebar.slider("Year range", min_y, max_y, (default_start, max_y))
 cdf_1 = d.filter_country(df, country_1, years=years)
 cdf_2 = d.filter_country(df, country_2, years=years)
 
-# Side-by-side 2x2 KPI grids showing each country's latest value and % gap vs the other
+# Side by side 2x2 KPI grids showing each country's latest value and % gap vs the other
 left_col, right_col = st.columns(2)
 for col_ui, cdf_self, name_self, cdf_other in [
     (left_col, cdf_1, country_1, cdf_2),
