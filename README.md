@@ -25,7 +25,7 @@ Built for the **Coding for Data Science and Data Management** course (M.Sc. in D
   - **Core Transition Ranking:** Cross-country leaderboard with top-3 metrics and full table ranked by low-carbon energy share, renewables share, lowest carbon intensity (Mt/TWh), or lowest energy intensity (TWh/$B GDP), with one-click CSV export.
   - **Top 10 Countries by Feature:** Interactive horizontal bar chart ranking the top 10 countries for any selected energy, emissions, or economic indicator.
 - **Modular Python Backend (`powering_planet/`)**
-  - Plain Python functions separating data download/merging (`api.py`), metrics and colors (`metrics.py`), filtering/decoupling/ranking (`dataset.py`), simulation (`analysis.py`), and Plotly charts (`plots.py`) from the Streamlit pages.
+  - Plain Python functions separating data download/merging (`api.py`), metrics (`metrics.py`), colors and useful lists/dicts (`config.py`) filtering/decoupling/ranking (`dataset.py`), simulation (`analysis.py`), and Plotly charts (`plots.py`) from the Streamlit pages.
 
 ---
 
@@ -105,5 +105,6 @@ Powering-The-Planet-/
     ├── dataset.py           # EnergyDataset and CountryProfile classes
     ├── metrics.py           # Energy groups, intensity metrics, CAGR & flag helpers
     ├── analysis.py          # Scenario modeling for fossil fuel phase-out
+    ├── config.py            # Shared configuration constants and palettes
     └── plots.py             # Interactive Plotly charts
 ```
