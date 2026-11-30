@@ -10,15 +10,23 @@ from powering_planet import config as c
 def make_energy_chart(df, sources, title):
     """Build a stacked area chart of energy by type (TWh) over time.
 
+    Args:
+        df: DataFrame containing `year`, `total_energy_twh`, and energy share
+            percentage columns.
+        sources: Sequence of `(col, label)` tuples mapping share column names
+            to display source labels.
+        title: Chart title string.
+
     Functioning:
-    - Converts each `(col, label)` pair in `sources` from share percentages into
-      energy volumes (`TWh`) using `metrics.share_to_twh(df, col)`.
-    - Melts the result into long format (`year`, `Source`, `TWh`) and renders a
-      `plotly_white` stacked area chart using `config.COLORS`.
+        - Converts each `(col, label)` pair in `sources` from share
+          percentages into energy volumes (`TWh`) via `metrics.share_to_twh`.
+        - Melts the result into long format (`year`, `Source`, `TWh`) and
+          renders a `plotly_white` stacked area chart using `config.COLORS`.
 
     Output:
-    - Returns a `plotly.graph_objects.Figure` stacked area chart.
+        Returns a `plotly.graph_objects.Figure` stacked area chart.
     """
+    # Build wide energy volume columns (TWh) before melting for Plotly Express
     plot_df = df[["year"]].copy()
     value_cols = []
     for col, label in sources:
@@ -47,23 +55,28 @@ def make_energy_chart(df, sources, title):
 def make_decoupling_chart(df):
     """Build an indexed line chart (first year = 100) for GDP, energy, and CO2.
 
+    Args:
+        df: DataFrame containing `year`, `gdp_ppp`, `total_energy_twh`, and
+            `co2` columns.
+
     Functioning:
-    - Keeps rows with non-null `year`, `gdp_ppp`, `total_energy_twh`, and
-      `co2`; returns `None` if fewer than 2 valid rows remain.
-    - Normalizes each series relative to the first valid row (`base.iloc[0]`)
-      so all three start at `100` in the base year.
-    - Melts the indexed series into long format and plots a `plotly_white` line
-      chart colored by indicator via `config.COLORS`.
+        - Drops rows missing `year`, `gdp_ppp`, `total_energy_twh`, or `co2`;
+          returns `None` if fewer than 2 complete rows remain.
+        - Normalizes each series relative to the first valid row (`base.iloc[0]`)
+          so all three start at `100` in the base year.
+        - Melts the indexed series into long format and plots a `plotly_white`
+          line chart colored by indicator via `config.COLORS`.
 
     Output:
-    - Returns a `plotly.graph_objects.Figure` indexed line chart, or `None`
-      when there are fewer than 2 complete rows.
+        Returns a `plotly.graph_objects.Figure` indexed line chart, or `None`
+        when fewer than 2 complete rows are available.
     """
     cols = ["year", "gdp_ppp", "total_energy_twh", "co2"]
     sub = df[cols].dropna().copy()
     if len(sub) < 2:
         return None
 
+    # Rebase GDP, energy, and emissions to 100 at the earliest complete observation
     base = sub.iloc[0]
     sub["GDP (PPP)"] = sub["gdp_ppp"] / base["gdp_ppp"] * 100
     sub["Energy Use"] = sub["total_energy_twh"] / base["total_energy_twh"] * 100
@@ -92,15 +105,22 @@ def make_decoupling_chart(df):
 def make_top10_bar(top_df, col, label, year):
     """Build a horizontal bar chart colored by value for the top 10 countries.
 
+    Args:
+        top_df: Pre-sorted DataFrame containing `country` and `col` for the
+            top countries to display.
+        col: Name of the numeric indicator column to plot along the x-axis.
+        label: Human-readable label for `col` used in titles and axes.
+        year: Reference year shown in the chart title.
+
     Functioning:
-    - Plots `col` on the x-axis against `country` on the y-axis as a
-      horizontal bar chart (`orientation="h"`) using the `"Tealgrn"` color
-      scale and `plotly_white` template.
-    - Reverses the y-axis order so rank 1 appears at the top and hides the
-      redundant colorbar scale.
+        - Renders a horizontal bar chart (`orientation="h"`) of `col` by
+          `country` using the `"Tealgrn"` color scale and `plotly_white`
+          template.
+        - Reverses the y-axis so the first row appears at the top and hides
+          the continuous colorbar legend.
 
     Output:
-    - Returns a `plotly.graph_objects.Figure` horizontal bar chart.
+        Returns a `plotly.graph_objects.Figure` horizontal bar chart.
     """
     fig = px.bar(
         top_df,
@@ -113,6 +133,7 @@ def make_top10_bar(top_df, col, label, year):
         labels={col: label, "country": "Country"},
         template="plotly_white",
     )
+    # Reverse y-axis so rank 1 sits at the top; hide colorbar since labels show values
     fig.update_layout(yaxis={"autorange": "reversed"}, coloraxis_showscale=False)
     return fig
 
@@ -120,18 +141,25 @@ def make_top10_bar(top_df, col, label, year):
 def make_energy_pie(df, sources, title, height=260):
     """Build a compact pie chart of energy mix (TWh) using the latest row in df.
 
+    Args:
+        df: DataFrame containing `year`, `total_energy_twh`, and energy share
+            percentage columns.
+        sources: Sequence of `(col, label)` tuples mapping share column names
+            to display source labels.
+        title: Base chart title string (appended with the latest year).
+        height: Chart height in pixels; defaults to `260`.
+
     Functioning:
-    - Returns `None` if `df` is empty; otherwise takes the last row (`df.tail(1)`)
-      and extracts its `year`.
-    - Computes TWh for each `(col, label)` in `sources` via
-      `metrics.share_to_twh`, keeping sources with values greater than `0`.
-    - Returns `None` if no positive source values exist; otherwise builds a
-      compact `plotly_white` pie chart with a bottom horizontal legend and
-      custom `height`.
+        - Returns `None` if `df` is empty; otherwise selects the last row
+          (`df.tail(1)`) and reads its `year`.
+        - Computes TWh for each `(col, label)` in `sources` via
+          `metrics.share_to_twh`, retaining positive (`> 0`) volumes.
+        - Returns `None` if no positive values exist; otherwise builds a
+          compact `plotly_white` pie chart with a bottom horizontal legend.
 
     Output:
-    - Returns a `plotly.graph_objects.Figure` pie chart, or `None` when `df`
-      is empty or no positive energy slices exist.
+        Returns a `plotly.graph_objects.Figure` pie chart, or `None` when `df`
+        is empty or no positive energy slices exist.
     """
     if df.empty:
         return None
@@ -139,6 +167,7 @@ def make_energy_pie(df, sources, title, height=260):
     last_df = df.tail(1)
     year = int(last_df["year"].iloc[0])
 
+    # Keep only sources with strictly positive TWh in the latest observation
     rows = []
     for col, label in sources:
         val = float(m.share_to_twh(last_df, col).iloc[0])
@@ -180,18 +209,31 @@ def make_feature_scatter(
 ):
     """Build a scatter plot mapping up to four features: x, y, size, and color.
 
+    Args:
+        sub_df: DataFrame containing `x_col`, `y_col`, and optional size,
+            color, or `country` columns.
+        x_col: Column name plotted on the x-axis.
+        x_label: Display label for the x-axis.
+        y_col: Column name plotted on the y-axis.
+        y_label: Display label for the y-axis.
+        size_col: Optional column name controlling bubble size.
+        size_label: Optional display label for `size_col`.
+        color_col: Optional column name controlling point color.
+        color_label: Optional display label for `color_col`.
+        year: Optional year included in the chart title.
+
     Functioning:
-    - Drops rows missing required `x_col`/`y_col` values; returns `None` if the
-      resulting DataFrame is empty.
-    - Checks optional `size_col` and `color_col` against `plot_df.columns`,
-      sanitizing size values to non-negative numbers (`fillna(0).clip(lower=0)`)
-      and building a descriptive title and axis/legend labels.
-    - Renders a `plotly_white` scatter plot (with optional hover country name,
-      `"Tealgrn"` color scale, and colorbar title).
+        - Drops rows missing required `x_col` or `y_col` values; returns `None`
+          if `plot_df` is empty.
+        - Validates optional `size_col` and `color_col` against `plot_df.columns`,
+          clamping bubble sizes to non-negative values (`fillna(0).clip(lower=0)`)
+          and assembling title and axis/legend labels.
+        - Renders a `plotly_white` scatter plot with hover country names (when
+          available), `"Tealgrn"` color scale, and colorbar title.
 
     Output:
-    - Returns a `plotly.graph_objects.Figure` scatter plot, or `None` if no
-      valid rows remain after filtering `x_col` and `y_col`.
+        Returns a `plotly.graph_objects.Figure` scatter plot, or `None` if no
+        valid rows remain after filtering `x_col` and `y_col`.
     """
     required = [col for col in (x_col, y_col) if col is not None]
     plot_df = sub_df.dropna(subset=required).copy()
@@ -206,6 +248,7 @@ def make_feature_scatter(
     labels = {x_col: x_label, y_col: y_label}
     title = f"{y_label} vs {x_label}"
 
+    # Clamp marker sizes to >= 0 so missing or negative values do not break Plotly sizing
     if size_key:
         plot_df[size_key] = plot_df[size_key].fillna(0).clip(lower=0)
         labels[size_key] = s_lbl
@@ -236,16 +279,25 @@ def make_feature_scatter(
 def make_comparison_line(cdf_1, country_1, cdf_2, country_2, col, label):
     """Build a multi-year line chart comparing one indicator across two countries.
 
+    Args:
+        cdf_1: DataFrame for the first country containing `year` and `col`.
+        country_1: Display name for the first country.
+        cdf_2: DataFrame for the second country containing `year` and `col`.
+        country_2: Display name for the second country.
+        col: Name of the numeric indicator column to plot.
+        label: Display label for `col` used in titles and axes.
+
     Functioning:
-    - Extracts `["year", col]` with non-null `col` values from `cdf_1` and
-      `cdf_2`, labels each series with its country name, and concatenates them.
-    - Returns `None` if combined data is empty; otherwise plots a `plotly_white`
-      line chart with markers colored by `Country`.
+        - Extracts non-null `["year", col]` rows from `cdf_1` and `cdf_2`,
+          attaches a `Country` label column to each, and concatenates them.
+        - Returns `None` if no valid rows exist across both countries; otherwise
+          plots a `plotly_white` line chart with markers colored by `Country`.
 
     Output:
-    - Returns a `plotly.graph_objects.Figure` comparison line chart, or `None`
-      when neither country has valid data for `col`.
+        Returns a `plotly.graph_objects.Figure` comparison line chart, or `None`
+        when neither country has non-null data for `col`.
     """
+    # Stack valid observations from both countries into a single tidy frame
     s1 = cdf_1[["year", col]].dropna(subset=[col]).assign(Country=country_1)
     s2 = cdf_2[["year", col]].dropna(subset=[col]).assign(Country=country_2)
     combined = pd.concat([s1, s2], ignore_index=True)
